@@ -1,0 +1,181 @@
+/* Styles injected with the Comment Reply Button plugin (see comment-reply-ui.ts). */
+
+.ec-comment-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	margin-block-start: 0.5rem;
+}
+
+.ec-reply-toggle {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.15rem 0.65rem;
+	border: 1px solid var(--color-border, #e5e7eb);
+	border-radius: 999px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 0.875em;
+	line-height: 1.4;
+	cursor: pointer;
+	transition:
+		border-color var(--transition-fast, 150ms ease),
+		color var(--transition-fast, 150ms ease);
+}
+
+.ec-reply-toggle:hover {
+	border-color: var(--color-border-strong, currentColor);
+}
+
+.ec-reply-toggle[aria-expanded="true"] {
+	border-color: var(--color-muted, currentColor);
+}
+
+.ec-reply-toggle:focus-visible {
+	outline: 2px solid var(--color-brand, currentColor);
+	outline-offset: 2px;
+}
+
+.ec-reply-form {
+	display: grid;
+	gap: 0.6rem;
+	margin-block-start: 0.75rem;
+	padding: 0.9rem;
+	border: 1px solid var(--color-border, #e5e7eb);
+	border-radius: var(--radius-lg, 12px);
+	background: var(--color-surface, #fff);
+}
+
+.ec-reply-context {
+	margin: 0;
+	font-size: 0.85em;
+	color: var(--color-text-secondary, #525252);
+}
+
+.ec-reply-context strong {
+	font-weight: 600;
+	color: var(--color-text, inherit);
+}
+
+.ec-reply-user {
+	font-size: 0.85em;
+	color: var(--color-text-secondary, #525252);
+}
+
+.ec-reply-fields {
+	display: grid;
+	gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+	.ec-reply-fields {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+.ec-reply-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.ec-reply-field > span {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--color-text, inherit);
+}
+
+.ec-reply-field input,
+.ec-reply-field textarea {
+	width: 100%;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid var(--color-border, #d1d5db);
+	border-radius: var(--radius, 8px);
+	background: var(--color-bg, #fff);
+	color: var(--color-text, inherit);
+	font: inherit;
+	font-size: 0.95em;
+}
+
+.ec-reply-field input {
+	height: 38px;
+}
+
+.ec-reply-field textarea {
+	min-height: 5.5rem;
+	line-height: 1.6;
+	resize: vertical;
+}
+
+.ec-reply-field input:focus,
+.ec-reply-field textarea:focus {
+	outline: 2px solid transparent;
+	border-color: var(--color-muted, #6b6b6b);
+	box-shadow: 0 0 0 3px var(--color-brand-ring, transparent);
+}
+
+.ec-reply-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.ec-reply-submit {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 34px;
+	padding: 0 1rem;
+	border: none;
+	border-radius: var(--radius-full, 999px);
+	background: var(--color-brand, #171717);
+	color: var(--color-on-brand, #fff);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color var(--transition-fast, 150ms ease);
+}
+
+.ec-reply-submit:hover:not(:disabled) {
+	background: var(--color-brand-hover, #404040);
+}
+
+.ec-reply-submit:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.ec-reply-cancel {
+	height: 34px;
+	padding: 0 0.9rem;
+	border: 1px solid var(--color-border, #d1d5db);
+	border-radius: var(--radius-full, 999px);
+	background: none;
+	color: var(--color-text-secondary, inherit);
+	font: inherit;
+	font-size: 0.875rem;
+	cursor: pointer;
+}
+
+.ec-reply-cancel:hover {
+	border-color: var(--color-border-strong, currentColor);
+}
+
+.ec-reply-status {
+	font-size: 0.85em;
+}
+
+.ec-reply-status:empty {
+	display: none;
+}
+
+.ec-reply-success {
+	color: #059669;
+}
+
+.ec-reply-error {
+	color: #dc2626;
+}
