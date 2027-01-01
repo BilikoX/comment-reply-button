@@ -10,6 +10,10 @@ The plugin injects a small first-party script and stylesheet with EmDash's `page
 
 The upside is that the site template stays untouched: no `Reply` component to import, no edits to `src/pages/posts/[slug].astro` or the layout.
 
+## Trust & security model
+
+This is a **trusted native** plugin: EmDash bundles it into your Worker and it runs with the **same privileges as the Worker** (it is not sandboxed by EmDash). The `capabilities` list documents which host APIs the plugin uses, but for native plugins it is **not an isolation boundary**. Review the source before installing, install only from a repository you trust, and **pin a commit or tag** rather than tracking a moving branch in production. Bundling into your own Worker from an audited commit is the trust boundary.
+
 ## Requirements
 
 - EmDash 1.8+ (tested with 1.8.0; the hook was available in this version).
@@ -20,15 +24,17 @@ The upside is that the site template stays untouched: no `Reply` component to im
 
 ### As a package (recommended)
 
-1. Add the plugin as a GitHub dependency (pin a commit for reproducible builds):
+1. Add the plugin as a GitHub dependency. **Pin a commit or tag** for reproducible, reviewable installs:
 
 ```json
 {
 	"dependencies": {
-		"comment-reply-button": "github:BilikoX/comment-reply-button#<commit>"
+		"comment-reply-button": "github:BilikoX/comment-reply-button#<commit-or-tag>"
 	}
 }
 ```
+
+Omit the ref (`"github:BilikoX/comment-reply-button"`) only if you deliberately want every install to track the default branch.
 
 Run `pnpm install` (or npm/yarn equivalent).
 
@@ -42,7 +48,7 @@ emdash({
 			id: "comment-reply-ui",
 			displayName: "Comment Reply Button",
 			description: "Adds a Reply action to each comment on post pages.",
-			version: "1.1.0",
+			version: "1.2.0",
 			format: "native",
 			entrypoint: "comment-reply-button/plugin",
 		},
@@ -50,7 +56,20 @@ emdash({
 });
 ```
 
-3. Redeploy the site.
+3. Development note: this package's entry is TypeScript source, so Vite's dev dependency optimizer may fail to pre-bundle it. Add it to `optimizeDeps.exclude` (not needed for production builds):
+
+```js
+export default defineConfig({
+	// ...
+	vite: {
+		optimizeDeps: {
+			exclude: ["comment-reply-button"],
+		},
+	},
+});
+```
+
+4. Redeploy the site.
 
 ### Manual copy (alternative)
 
@@ -63,6 +82,24 @@ emdash({
    - `raw-imports.d.ts` — TypeScript types for Vite `?raw` imports
 
 2. Register the plugin with `format: "native"` and the local entrypoint (`./src/plugins/comment-reply-ui.ts`) as in the package example above.
+
+## Usage
+
+### For readers
+
+- Every comment gets a **Reply** button. Clicking it opens an inline reply form under that comment; clicking it again (or pressing Escape / Cancel) closes it.
+- Signed-in commenters reuse their session identity. Otherwise the name and email inputs are prefilled from the main comment form.
+- Submitting a reply posts JSON (`authorName`, `authorEmail`, `body`, `parentId`) to EmDash's public comments endpoint.
+- When the reply is approved immediately, the page reloads and jumps to `#comment-<id>`. If it is held for moderation, the form shows a confirmation instead.
+
+### For site owners
+
+- No configuration is needed. Moderation and closing rules follow the collection's native comment settings.
+- Replies are stored as normal EmDash replies; the site's template must render `<Comments threaded />` (the official blog template already does).
+- **Turnstile**: if the site passes `turnstileSiteKey` to EmDash's main `<CommentForm>` (and configures the `EMDASH_TURNSTILE_SECRET_KEY` / `TURNSTILE_SECRET_KEY` Worker secret), this plugin detects the main form's `.cf-turnstile[data-sitekey]` and renders a dedicated widget inside every reply form. Replies wait for a fresh token (`turnstileToken`), reset the widget after each attempt, and remove it when the form closes. No extra configuration is needed in this plugin.
+- Optional companions:
+  - [`comment-images`](https://github.com/BilikoX/comment-images) — image uploads/preview in both the main form and this plugin's reply form.
+  - [`comment-reply-notify`](https://github.com/BilikoX/comment-reply-notify) — emails the parent comment author when someone replies.
 
 ## How it works
 
@@ -84,6 +121,7 @@ The UI follows the page locale (or the site locale): Simplified Chinese and Engl
 
 ## Related
 
+- [`comment-images`](https://github.com/BilikoX/comment-images) — trusted native plugin for image comments (auto-enhances reply forms).
 - [`comment-reply-notify`](https://github.com/BilikoX/comment-reply-notify) — the companion plugin that emails a comment author when someone replies to them (native entry available at `comment-reply-notify/native`).
 - Used on [biliko.net](https://biliko.net).
 
