@@ -179,3 +179,11 @@
 .ec-reply-error {
 	color: #dc2626;
 }
+
+.ec-reply-turnstile {
+	min-height: 65px;
+	margin: 0.4rem 0;
+}
+.ec-reply-turnstile:empty {
+	display: none;
+}

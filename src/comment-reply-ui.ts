@@ -18,7 +18,7 @@ import replyStyles from "./comment-reply-ui.css?raw";
 import { COMMENT_REPLY_UI_MESSAGES, resolveCommentLocale } from "./comment-i18n-lib";
 
 export const PLUGIN_ID = "comment-reply-ui";
-export const PLUGIN_VERSION = "1.1.0";
+export const PLUGIN_VERSION = "1.2.0";
 
 const STYLE_TAG = `<style data-emdash-plugin="${PLUGIN_ID}">\n${replyStyles}\n</style>`;
 // The client file is already a complete IIFE; inject it verbatim.

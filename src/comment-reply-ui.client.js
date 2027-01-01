@@ -27,13 +27,20 @@
 	const signedInEmail = (mainForm.dataset.userEmail || "").trim();
 	const mainNameInput = mainForm.querySelector('input[name="authorName"]');
 	const mainEmailInput = mainForm.querySelector('input[name="authorEmail"]');
+	// EmDash's optional Turnstile integration renders `.cf-turnstile` in the
+	// main form only when the theme passes `turnstileSiteKey`. When present,
+	// each reply form gets its own widget and sends a fresh turnstileToken.
+	const turnstileHost = mainForm.querySelector(".cf-turnstile[data-sitekey]");
+	const turnstileSiteKey =
+		turnstileHost instanceof HTMLElement ? turnstileHost.dataset.sitekey || "" : "";
 
-	/** @type {{ form: HTMLFormElement, toggle: HTMLButtonElement, article: HTMLElement } | null} */
+	/** @type {{ form: HTMLFormElement, toggle: HTMLButtonElement, article: HTMLElement, cleanup?: () => void } | null} */
 	let openReply = null;
 
 	function closeOpenReply(restoreFocus) {
 		if (!openReply) return;
-		const { form, toggle } = openReply;
+		const { form, toggle, cleanup } = openReply;
+		if (cleanup) cleanup();
 		form.remove();
 		toggle.setAttribute("aria-expanded", "false");
 		toggle.removeAttribute("aria-controls");
@@ -60,6 +67,88 @@
 		caption.textContent = labelText;
 		label.append(caption, control);
 		return label;
+	}
+
+	/**
+	 * Render a Turnstile widget for a reply form and hand back the current
+	 * token. The widget is created explicitly (not via implicit rendering)
+	 * because reply forms are added after the page and after api.js loaded.
+	 * `turnstile.reset()` is required after each attempt since tokens are
+	 * single-use.
+	 */
+	function setupReplyTurnstile(container, status) {
+		let widgetId = null;
+		let tokenValue = "";
+		let closed = false;
+		let timer = null;
+		const clearTimer = () => {
+			if (timer !== null) {
+				window.clearInterval(timer);
+				timer = null;
+			}
+		};
+		const render = () => {
+			if (closed || widgetId !== null) return true;
+			if (!(window.turnstile && typeof window.turnstile.render === "function")) return false;
+			try {
+				widgetId = window.turnstile.render(container, {
+					sitekey: turnstileSiteKey,
+					theme: "auto",
+					callback: (token) => {
+						tokenValue = String(token || "");
+					},
+					"expired-callback": () => {
+						tokenValue = "";
+					},
+					"error-callback": () => {
+						tokenValue = "";
+					},
+				});
+			} catch (_error) {
+				status.textContent = t("turnstileError", "Verification could not be loaded.");
+			}
+			return true;
+		};
+		if (!render()) {
+			let attempts = 0;
+			timer = window.setInterval(() => {
+				attempts++;
+				if (render()) {
+					clearTimer();
+					return;
+				}
+				if (attempts > 100) {
+					clearTimer();
+					status.textContent = t("turnstileError", "Verification could not be loaded.");
+				}
+			}, 100);
+		}
+		return {
+			getToken: () => tokenValue,
+			reset: () => {
+				tokenValue = "";
+				if (widgetId !== null && window.turnstile && typeof window.turnstile.reset === "function") {
+					try {
+						window.turnstile.reset(widgetId);
+					} catch (_error) {
+						// ignore
+					}
+				}
+			},
+			destroy: () => {
+				closed = true;
+				clearTimer();
+				tokenValue = "";
+				if (widgetId !== null && window.turnstile && typeof window.turnstile.remove === "function") {
+					try {
+						window.turnstile.remove(widgetId);
+					} catch (_error) {
+						// ignore
+					}
+				}
+				widgetId = null;
+			},
+		};
 	}
 
 	function openReplyForm(article, toggle, commentId, authorName) {
@@ -139,13 +228,26 @@
 		status.setAttribute("role", "status");
 		status.setAttribute("aria-live", "polite");
 
-		form.append(
-			context,
-			identity,
-			makeField(t("comment", "Comment"), textarea),
-			actions,
-			status,
-		);
+		const turnstileContainer = document.createElement("div");
+		turnstileContainer.className = "ec-reply-turnstile";
+		if (turnstileSiteKey) {
+			form.append(
+				context,
+				identity,
+				makeField(t("comment", "Comment"), textarea),
+				turnstileContainer,
+				actions,
+				status,
+			);
+		} else {
+			form.append(
+				context,
+				identity,
+				makeField(t("comment", "Comment"), textarea),
+				actions,
+				status,
+			);
+		}
 
 		// Place the form right under the comment's own content, above any nested replies.
 		const anchor =
@@ -157,6 +259,10 @@
 		toggle.setAttribute("aria-expanded", "true");
 		toggle.setAttribute("aria-controls", form.id);
 		openReply = { form, toggle, article };
+		const replyTurnstile = turnstileSiteKey
+			? setupReplyTurnstile(turnstileContainer, status)
+			: null;
+		if (replyTurnstile) openReply.cleanup = () => replyTurnstile.destroy();
 
 		cancel.addEventListener("click", () => closeOpenReply(true));
 		form.addEventListener("keydown", (event) => {
@@ -174,6 +280,14 @@
 			const authorEmail = signedInEmail || (emailInput ? emailInput.value.trim() : "");
 			const text = textarea.value.trim();
 			if (!text) return;
+			if (replyTurnstile && !replyTurnstile.getToken()) {
+				status.textContent = t(
+					"turnstileRequired",
+					"Please complete the verification before posting.",
+				);
+				status.classList.add("ec-reply-error");
+				return;
+			}
 
 			status.textContent = "";
 			status.className = "ec-reply-status";
@@ -193,6 +307,7 @@
 						authorEmail,
 						body: text,
 						parentId: commentId,
+						...(replyTurnstile ? { turnstileToken: replyTurnstile.getToken() } : {}),
 					}),
 				});
 
@@ -236,6 +351,7 @@
 			} finally {
 				submit.disabled = false;
 				submit.textContent = idleLabel;
+				if (replyTurnstile) replyTurnstile.reset();
 			}
 		});
 

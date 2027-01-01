@@ -123,6 +123,8 @@ export const COMMENT_REPLY_UI_MESSAGES = {
 		replyPosted: "Reply posted",
 		replyPending: "Reply submitted for review",
 		networkError: "Network error. Please try again.",
+		turnstileRequired: "Please complete the verification before posting.",
+		turnstileError: "Verification could not be loaded. Please refresh and try again.",
 	},
 	zh: {
 		reply: "回复",
@@ -139,6 +141,8 @@ export const COMMENT_REPLY_UI_MESSAGES = {
 		replyPosted: "回复已发布",
 		replyPending: "回复已提交，等待审核",
 		networkError: "网络异常，请重试。",
+		turnstileRequired: "请完成人机验证后再提交。",
+		turnstileError: "人机验证加载失败，请刷新后重试。",
 	},
 } as const satisfies Record<CommentLocale, Record<string, string>>;
 
