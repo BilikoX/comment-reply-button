@@ -15,9 +15,10 @@
 import { definePlugin } from "emdash";
 import replyScript from "./comment-reply-ui.client.js?raw";
 import replyStyles from "./comment-reply-ui.css?raw";
+import { COMMENT_REPLY_UI_MESSAGES, resolveCommentLocale } from "./comment-i18n-lib";
 
 export const PLUGIN_ID = "comment-reply-ui";
-export const PLUGIN_VERSION = "1.0.0";
+export const PLUGIN_VERSION = "1.1.0";
 
 const STYLE_TAG = `<style data-emdash-plugin="${PLUGIN_ID}">\n${replyStyles}\n</style>`;
 // The client file is already a complete IIFE; inject it verbatim.
@@ -37,11 +38,16 @@ export function createPlugin(_options: Record<string, unknown> = {}) {
 				priority: 100,
 				timeout: 5_000,
 				errorPolicy: "continue",
-				handler: (event) => {
+				handler: (event, ctx) => {
 					// Only post pages render the comment thread.
 					const page = event.page;
 					if (page.kind !== "content" || page.pageType !== "article") return null;
 					if (page.content?.collection !== "posts") return null;
+					const locale = resolveCommentLocale(page.locale ?? ctx.site?.locale);
+					const config = {
+						locale,
+						messages: COMMENT_REPLY_UI_MESSAGES[locale],
+					};
 
 					return [
 						{
@@ -53,7 +59,7 @@ export function createPlugin(_options: Record<string, unknown> = {}) {
 						{
 							kind: "inline-script",
 							placement: "body:end",
-							code: replyScript,
+							code: `window.__commentReplyUiConfig = ${serializeForInlineScript(config)};\n${replyScript}`,
 							attributes: { "data-emdash-plugin": PLUGIN_ID },
 							key: `${PLUGIN_ID}-script`,
 						},
@@ -65,3 +71,13 @@ export function createPlugin(_options: Record<string, unknown> = {}) {
 }
 
 export default createPlugin;
+
+/** JSON safe to embed inside an inline <script> (no closing-tag / line-separator breakouts). */
+function serializeForInlineScript(value: unknown): string {
+	return JSON.stringify(value)
+		.replace(/</g, "\\u003c")
+		.replace(/>/g, "\\u003e")
+		.replace(/&/g, "\\u0026")
+		.replace(/\u2028/g, "\\u2028")
+		.replace(/\u2029/g, "\\u2029");
+}

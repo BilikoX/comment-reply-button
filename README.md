@@ -18,34 +18,51 @@ The upside is that the site template stays untouched: no `Reply` component to im
 
 ## Install
 
+### As a package (recommended)
+
+1. Add the plugin as a GitHub dependency (pin a commit for reproducible builds):
+
+```json
+{
+	"dependencies": {
+		"comment-reply-button": "github:BilikoX/comment-reply-button#<commit>"
+	}
+}
+```
+
+Run `pnpm install` (or npm/yarn equivalent).
+
+2. Register the plugin in `astro.config.mjs`:
+
+```js
+emdash({
+	// database, storage, ...
+	plugins: [
+		{
+			id: "comment-reply-ui",
+			displayName: "Comment Reply Button",
+			description: "Adds a Reply action to each comment on post pages.",
+			version: "1.1.0",
+			format: "native",
+			entrypoint: "comment-reply-button/plugin",
+		},
+	],
+});
+```
+
+3. Redeploy the site.
+
+### Manual copy (alternative)
+
 1. Copy the files in [`src/`](src/) into your site's `src/plugins/` directory:
 
    - `comment-reply-ui.ts` — the plugin (hook registration)
    - `comment-reply-ui.client.js` — the browser script
    - `comment-reply-ui.css` — the styles
+   - `comment-i18n-lib.ts` — zh/en UI dictionary
    - `raw-imports.d.ts` — TypeScript types for Vite `?raw` imports
 
-2. Register the plugin in `astro.config.mjs`:
-
-   ```js
-   emdash({
-     // database, storage, ...
-     plugins: [
-       {
-         id: "comment-reply-ui",
-         displayName: "Comment Reply Button",
-         description: "Adds a Reply action to each comment on post pages.",
-         version: "1.0.0",
-         format: "native",
-         entrypoint: fileURLToPath(
-           new URL("./src/plugins/comment-reply-ui.ts", import.meta.url),
-         ),
-       },
-     ],
-   });
-   ```
-
-3. Redeploy the site.
+2. Register the plugin with `format: "native"` and the local entrypoint (`./src/plugins/comment-reply-ui.ts`) as in the package example above.
 
 ## How it works
 
@@ -56,7 +73,7 @@ The upside is that the site template stays untouched: no `Reply` component to im
 - When the reply is approved immediately, the page reloads and jumps to `#comment-<id>`; if it is held for moderation, a short confirmation is shown instead.
 - Signed-in commenters reuse their session identity; otherwise the name and email inputs are prefilled from the main comment form.
 
-The UI strings are currently in English; edit `comment-reply-ui.client.js` if you want different labels.
+The UI follows the page locale (or the site locale): Simplified Chinese and English dictionaries live in `src/comment-i18n-lib.ts`; other locales fall back to English.
 
 ## Security notes
 
@@ -67,7 +84,7 @@ The UI strings are currently in English; edit `comment-reply-ui.client.js` if yo
 
 ## Related
 
-- [`comment-reply-notify`](https://github.com/BilikoX/comment-reply-notify) — the companion **sandboxed** plugin that emails a comment author when someone replies to them.
+- [`comment-reply-notify`](https://github.com/BilikoX/comment-reply-notify) — the companion plugin that emails a comment author when someone replies to them (native entry available at `comment-reply-notify/native`).
 - Used on [biliko.net](https://biliko.net).
 
 ## License

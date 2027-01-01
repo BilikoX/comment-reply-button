@@ -10,6 +10,13 @@
  * bundled module or host component.
  */
 (() => {
+	const CONFIG = window.__commentReplyUiConfig || {};
+	const MESSAGES = CONFIG.messages || {};
+	const t = (key, fallback) => {
+		const value = MESSAGES[key];
+		return typeof value === "string" ? value : fallback;
+	};
+
 	const section = document.querySelector("[data-ec-comments]");
 	const mainForm = document.querySelector("form[data-ec-comment-form]");
 
@@ -70,9 +77,9 @@
 
 		const context = document.createElement("p");
 		context.className = "ec-reply-context";
-		context.append("Replying to ");
+		context.append(t("replyingTo", "Replying to "));
 		const author = document.createElement("strong");
-		author.textContent = authorName || "this comment";
+		author.textContent = authorName || t("thisComment", "this comment");
 		context.append(author);
 
 		let nameInput = null;
@@ -89,7 +96,7 @@
 			nameInput = makeInput(
 				"text",
 				"authorName",
-				"Name",
+				t("name", "Name"),
 				mainNameInput instanceof HTMLInputElement ? mainNameInput.value : "",
 				100,
 				"name",
@@ -97,12 +104,15 @@
 			emailInput = makeInput(
 				"email",
 				"authorEmail",
-				"Email",
+				t("email", "Email"),
 				mainEmailInput instanceof HTMLInputElement ? mainEmailInput.value : "",
 				254,
 				"email",
 			);
-			identity.append(makeField("Name", nameInput), makeField("Email", emailInput));
+			identity.append(
+				makeField(t("name", "Name"), nameInput),
+				makeField(t("email", "Email"), emailInput),
+			);
 		}
 
 		const textarea = document.createElement("textarea");
@@ -110,18 +120,18 @@
 		textarea.rows = 3;
 		textarea.required = true;
 		textarea.maxLength = 5000;
-		textarea.placeholder = "Write a reply…";
+		textarea.placeholder = t("placeholder", "Write a reply…");
 
 		const actions = document.createElement("div");
 		actions.className = "ec-reply-actions";
 		const submit = document.createElement("button");
 		submit.type = "submit";
 		submit.className = "ec-reply-submit";
-		submit.textContent = "Post Reply";
+		submit.textContent = t("postReply", "Post Reply");
 		const cancel = document.createElement("button");
 		cancel.type = "button";
 		cancel.className = "ec-reply-cancel";
-		cancel.textContent = "Cancel";
+		cancel.textContent = t("cancel", "Cancel");
 		actions.append(submit, cancel);
 
 		const status = document.createElement("div");
@@ -129,7 +139,13 @@
 		status.setAttribute("role", "status");
 		status.setAttribute("aria-live", "polite");
 
-		form.append(context, identity, makeField("Comment", textarea), actions, status);
+		form.append(
+			context,
+			identity,
+			makeField(t("comment", "Comment"), textarea),
+			actions,
+			status,
+		);
 
 		// Place the form right under the comment's own content, above any nested replies.
 		const anchor =
@@ -162,8 +178,8 @@
 			status.textContent = "";
 			status.className = "ec-reply-status";
 			submit.disabled = true;
-			const idleLabel = submit.textContent || "Post Reply";
-			submit.textContent = "Submitting…";
+			const idleLabel = submit.textContent || t("postReply", "Post Reply");
+			submit.textContent = t("submitting", "Submitting…");
 
 			try {
 				const response = await fetch(endpoint, {
@@ -191,7 +207,7 @@
 					const message =
 						(result && result.error && result.error.message) ||
 						(result && result.message) ||
-						"Failed to submit reply.";
+						t("submitFailed", "Failed to submit reply.");
 					status.textContent = message;
 					status.classList.add("ec-reply-error");
 					return;
@@ -199,7 +215,7 @@
 
 				const data = (result && result.data) || {};
 				if (data.status === "approved") {
-					status.textContent = "Reply posted";
+					status.textContent = t("replyPosted", "Reply posted");
 					status.classList.add("ec-reply-success");
 					const newId =
 						typeof data.id === "string" && /^[A-Za-z0-9_-]+$/.test(data.id) ? data.id : "";
@@ -211,11 +227,11 @@
 					return;
 				}
 
-				status.textContent = "Reply submitted for review";
+				status.textContent = t("replyPending", "Reply submitted for review");
 				status.classList.add("ec-reply-success");
 				textarea.value = "";
 			} catch {
-				status.textContent = "Network error. Please try again.";
+				status.textContent = t("networkError", "Network error. Please try again.");
 				status.classList.add("ec-reply-error");
 			} finally {
 				submit.disabled = false;
@@ -250,7 +266,7 @@
 		const toggle = document.createElement("button");
 		toggle.type = "button";
 		toggle.className = "ec-reply-toggle";
-		toggle.textContent = "Reply";
+		toggle.textContent = t("reply", "Reply");
 		toggle.setAttribute("aria-expanded", "false");
 		toggle.addEventListener("click", () => openReplyForm(article, toggle, commentId, authorName));
 		actions.append(toggle);
